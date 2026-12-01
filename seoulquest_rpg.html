@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>首爾語魂地城 SeoulQuest | AI 遊戲式韓文學習 RPG</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for Retro RPG Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-dark: #0b1120;
+            --card-bg: rgba(30, 41, 59, 0.78);
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-violet: #8b5cf6;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(139, 92, 246, 0.16) 0%, transparent 45%),
+                radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 50% 90%, rgba(245, 158, 11, 0.1) 0%, transparent 50%);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .font-pixel {
+            font-family: 'Press Start 2P', monospace;
+        }
+
+        .glass-panel {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        /* RPG Game Button Styling */
+        .rpg-btn {
+            transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+        }
+        .rpg-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.45);
+        }
+        .rpg-btn:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+        }
+        .rpg-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Animations */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: floatSlow 2.6s ease-in-out infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px) rotate(-2deg); }
+            40% { transform: translateX(8px) rotate(2deg); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes heroAttack {
+            0% { transform: translateX(0) scale(1); }
+            40% { transform: translateX(35px) scale(1.1); }
+            100% { transform: translateX(0) scale(1); }
+        }
+        .animate-attack {
+            animation: heroAttack 0.35s ease-out;
+        }
+
+        @keyframes damagePop {
+            0% { opacity: 1; transform: translateY(0) scale(0.7); }
+            30% { opacity: 1; transform: translateY(-24px) scale(1.25); }
+            100% { opacity: 0; transform: translateY(-55px) scale(1); }
+        }
+        .damage-text {
+            animation: damagePop 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            pointer-events: none;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(245, 158, 11, 0.4); }
+            50% { box-shadow: 0 0 26px rgba(245, 158, 11, 0.85); }
+        }
+        .ultimate-ready {
+            animation: pulseGlow 1.5s infinite;
+        }
+
+        /* Sound Wave Bars */
+        @keyframes waveBar {
+            0%, 100% { height: 6px; }
+            50% { height: 20px; }
+        }
+        .wave-active .bar-1 { animation: waveBar 0.5s infinite 0.0s; }
+        .wave-active .bar-2 { animation: waveBar 0.5s infinite 0.1s; }
+        .wave-active .bar-3 { animation: waveBar 0.5s infinite 0.2s; }
+        .wave-active .bar-4 { animation: waveBar 0.5s infinite 0.15s; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between min-h-screen p-3 sm:p-5">
+
+    <!-- Top Navigation & Status Bar -->
+    <header class="w-full max-w-4xl glass-panel rounded-2xl p-3 sm:p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-emerald-400 flex items-center justify-center shadow-lg">
+                <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-black tracking-tight bg-gradient-to-r from-emerald-300 via-sky-300 to-violet-300 bg-clip-text text-transparent">
+                    首爾語魂地城 SeoulQuest
+                </h1>
+                <p class="text-xs text-slate-400">GenAI 驅動・韓文 Roguelike 冒險 RPG</p>
+            </div>
+        </div>
+
+        <!-- Korean Theme Category Switcher -->
+        <div class="flex flex-wrap items-center bg-slate-900/80 p-1 rounded-xl border border-slate-700/70 gap-1">
+            <button onclick="switchCategory('travel')" id="cat-travel" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-violet-600 text-white">
+                🍜 旅遊美食
+            </button>
+            <button onclick="switchCategory('hangul')" id="cat-hangul" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">
+                🔤 韓文四十音
+            </button>
+            <button onclick="switchCategory('drama')" id="cat-drama" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">
+                🎬 韓劇日常
+            </button>
+            <button onclick="switchCategory('kpop')" id="cat-kpop" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">
+                🎤 K-POP流行
+            </button>
+        </div>
+
+        <!-- Utility Actions -->
+        <div class="flex items-center gap-2">
+            <button onclick="openModal('ai-modal')" class="rpg-btn px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+                <span>✨ AI 副本</span>
+            </button>
+            <button onclick="openGrimoire()" class="rpg-btn px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs sm:text-sm font-bold text-amber-300 flex items-center gap-1">
+                <span>📖 錯題</span>
+                <span id="mistake-badge" class="bg-amber-500 text-slate-950 text-[10px] px-1.5 py-0.5 rounded-full font-black">0</span>
+            </button>
+            <button onclick="toggleSound()" id="sound-btn" class="rpg-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200" title="音效開關">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Game Container -->
+    <main class="w-full max-w-4xl flex-1 flex flex-col gap-4">
+
+        <!-- Dungeon Battle Arena -->
+        <section class="glass-panel rounded-3xl p-4 sm:p-6 relative overflow-hidden">
+            <!-- Floor & Combo Header -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-700/60">
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <span id="floor-badge" class="font-pixel text-xs sm:text-sm px-3 py-1.5 rounded-xl bg-slate-900 text-emerald-400 border border-emerald-500/30">
+                        FLOOR 1
+                    </span>
+                    <span id="dungeon-topic-tag" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-300 border border-violet-500/30">
+                        標準地下城
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-3 text-xs sm:text-sm font-bold">
+                    <div class="flex items-center gap-1 text-amber-400 bg-slate-900/70 px-3 py-1 rounded-xl border border-amber-500/20">
+                        <span>🪙</span> <span id="gold-display">50</span>
+                    </div>
+                    <div class="flex items-center gap-1 text-sky-400 bg-slate-900/70 px-3 py-1 rounded-xl border border-sky-500/20">
+                        <span>⚡ COMBO</span> <span id="combo-display" class="font-pixel text-xs">0</span>
+                    </div>
+                    <div class="flex items-center gap-1 text-emerald-400 bg-slate-900/70 px-3 py-1 rounded-xl border border-emerald-500/20">
+                        <span>LV.</span> <span id="level-display">1</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Battle Stage (Hero vs Monster) -->
+            <div class="grid grid-cols-2 gap-4 items-center py-2 sm:py-4 relative">
+                <!-- Damage Float Layer -->
+                <div id="fx-layer" class="absolute inset-0 pointer-events-none z-20"></div>
+
+                <!-- Hero Side -->
+                <div class="flex flex-col items-center">
+                    <div id="hero-sprite" class="w-24 h-24 sm:w-32 sm:h-32 flex items-center justify-center relative">
+                        <!-- Custom Inline SVG Hero (Language Mage) -->
+                        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_10px_15px_rgba(16,185,129,0.35)]">
+                            <!-- Cape -->
+                            <path d="M35 60 L20 105 L95 105 L85 60 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+                            <!-- Body -->
+                            <rect x="42" y="58" width="36" height="42" rx="10" fill="#0f766e" stroke="#5eead4" stroke-width="2.5"/>
+                            <!-- Head -->
+                            <circle cx="60" cy="44" r="18" fill="#fde68a" stroke="#f59e0b" stroke-width="2"/>
+                            <!-- Eyes -->
+                            <circle cx="54" cy="43" r="2.8" fill="#0f172a"/>
+                            <circle cx="67" cy="43" r="2.8" fill="#0f172a"/>
+                            <path d="M56 51 Q60 55 64 51" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+                            <!-- Wizard Hat -->
+                            <path d="M30 34 L60 6 L90 34 Z" fill="#4f46e5" stroke="#a5b4fc" stroke-width="2.5" stroke-linejoin="round"/>
+                            <ellipse cx="60" cy="34" rx="34" ry="7" fill="#3730a3" stroke="#a5b4fc" stroke-width="2"/>
+                            <!-- Magic Staff -->
+                            <line x1="95" y1="30" x2="95" y2="105" stroke="#b45309" stroke-width="5" stroke-linecap="round"/>
+                            <circle cx="95" cy="24" r="9" fill="#34d399" stroke="#ecfdf5" stroke-width="2"/>
+                        </svg>
+                    </div>
+
+                    <div class="w-full max-w-[200px] mt-2 space-y-1.5">
+                        <div class="flex justify-between text-xs font-bold">
+                            <span class="text-emerald-300">語魂冒險者</span>
+                            <span id="hero-hp-text" class="text-slate-300">100/100</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                            <div id="hero-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 transition-all duration-300" style="width: 100%"></div>
+                        </div>
+                        <!-- Ultimate Mana Gauge -->
+                        <div class="flex justify-between text-[11px] font-bold">
+                            <span class="text-amber-300">🔥 必殺語魂</span>
+                            <span id="mana-text" class="text-amber-200">0/100</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                            <div id="mana-bar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Monster Side -->
+                <div class="flex flex-col items-center">
+                    <div id="monster-sprite" class="w-24 h-24 sm:w-32 sm:h-32 flex items-center justify-center animate-float relative">
+                        <!-- Dynamic SVG injected by JS -->
+                    </div>
+
+                    <div class="w-full max-w-[200px] mt-2 space-y-1.5">
+                        <div class="flex justify-between text-xs font-bold">
+                            <span id="monster-name" class="text-rose-300 truncate">詞彙史萊姆</span>
+                            <span id="monster-hp-text" class="text-slate-300">60/60</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                            <div id="monster-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-pink-400 transition-all duration-300" style="width: 100%"></div>
+                        </div>
+                        <div class="text-[11px] text-slate-400 flex justify-between">
+                            <span id="monster-trait">屬性：基礎單字</span>
+                            <span id="monster-atk-text" class="text-rose-400">ATK 15</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Skills & Items Bar (Outside Question Box) -->
+            <div class="mt-4 pt-3 border-t border-slate-700/60 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                <button onclick="useUltimate()" id="btn-ultimate" disabled class="rpg-btn px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-xs sm:text-sm flex items-center gap-1.5">
+                    <span>⚡ 語魂斬擊 (雙倍傷害)</span>
+                </button>
+                <button onclick="useHint()" id="btn-hint" class="rpg-btn px-3 sm:px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                    <span>🔍 刪去法卷軸</span>
+                    <span id="hint-count" class="bg-slate-900/60 px-1.5 py-0.5 rounded text-xs">2</span>
+                </button>
+                <button onclick="usePotion()" id="btn-potion" class="rpg-btn px-3 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                    <span>🧪 回復藥水 (+35HP)</span>
+                    <span id="potion-count" class="bg-slate-900/60 px-1.5 py-0.5 rounded text-xs">2</span>
+                </button>
+                <button onclick="openShop()" class="rpg-btn px-3 sm:px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-amber-300 font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                    <span>⛺ 補給商店</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Question & Combat Command Card -->
+        <section class="glass-panel rounded-3xl p-4 sm:p-6 flex-1 flex flex-col justify-between">
+            <div>
+                <!-- Question Type & Audio Controls -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span id="q-type-badge" class="text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            ⚔️ 詞彙斬擊
+                        </span>
+                        <button onclick="toggleRomanization()" id="btn-roman" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-300 border border-amber-500/30">
+                            🔤 拼音：開
+                        </button>
+                    </div>
+
+                    <!-- Unlimited Free Native Korean TTS Player -->
+                    <div class="flex items-center gap-2">
+                        <button onclick="playCurrentAudio()" id="btn-play-audio" class="rpg-btn px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold flex items-center gap-2">
+                            <span>🔊 聆聽韓語發音</span>
+                            <div id="audio-wave" class="flex items-end gap-0.5 h-4">
+                                <span class="bar-1 w-1 h-1.5 bg-indigo-200 rounded-full"></span>
+                                <span class="bar-2 w-1 h-2.5 bg-indigo-200 rounded-full"></span>
+                                <span class="bar-3 w-1 h-1.5 bg-indigo-200 rounded-full"></span>
+                                <span class="bar-4 w-1 h-2 bg-indigo-200 rounded-full"></span>
+                            </div>
+                        </button>
+                        <button onclick="toggleSpeechRate()" id="btn-rate" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-600">
+                            1.0x
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Question Prompt -->
+                <div class="bg-slate-900/70 rounded-2xl p-4 sm:p-5 mb-4 border border-slate-700/80 text-center">
+                    <p id="q-subprompt" class="text-xs sm:text-sm text-slate-400 mb-1.5">選出正確的中文意思以發動攻擊！</p>
+                    <h2 id="q-main-text" class="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-wide leading-snug">
+                        Loading...
+                    </h2>
+                    <p id="q-roman-text" class="text-xs sm:text-sm text-amber-300/90 font-semibold mt-1.5 tracking-wider"></p>
+                </div>
+
+                <!-- Answer Options Grid -->
+                <div id="options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- Buttons injected by JS -->
+                </div>
+            </div>
+
+            <!-- Feedback Banner (Shown after answering) -->
+            <div id="feedback-box" class="hidden mt-4 p-4 rounded-2xl border transition-all">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <p id="feedback-title" class="font-black text-base mb-1"></p>
+                        <p id="feedback-desc" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+                    </div>
+                    <button onclick="nextTurn()" id="btn-next-turn" class="rpg-btn shrink-0 px-5 py-2.5 rounded-xl bg-white text-slate-950 font-black text-sm hover:bg-slate-200">
+                        繼續戰鬥 ➔
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-4xl text-center text-xs text-slate-500 mt-4 pb-2">
+        首爾語魂地城 SeoulQuest・採用 Web Speech API 免費無限韓語發音 &amp; Tone.js 音效引擎・支援 Gemini AI 客製化韓文出題
+    </footer>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- Toast Message Box (Never use alert!) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900/95 border border-emerald-400/40 text-white text-sm font-bold shadow-2xl opacity-0 pointer-events-none transition-all duration-300">
+        訊息提示
+    </div>
+
+    <!-- Shop Modal -->
+    <div id="shop-modal" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 border border-amber-500/30">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-black text-amber-300">⛺ 地城補給營地</h3>
+                <span class="text-sm font-bold text-amber-400 bg-slate-900 px-3 py-1 rounded-xl">🪙 <span id="shop-gold">50</span></span>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">用擊敗怪物獲得的金幣強化裝備，挑戰更深層的語魂 BOSS！</p>
+            <div class="space-y-3">
+                <div class="flex items-center justify-between bg-slate-900/70 p-3.5 rounded-2xl border border-slate-700">
+                    <div>
+                        <p class="font-bold text-sm text-emerald-300">🧪 回復藥水</p>
+                        <p class="text-xs text-slate-400">戰鬥中回復 35 點生命值</p>
+                    </div>
+                    <button onclick="buyItem('potion', 30)" class="rpg-btn px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">
+                        30 🪙
+                    </button>
+                </div>
+                <div class="flex items-center justify-between bg-slate-900/70 p-3.5 rounded-2xl border border-slate-700">
+                    <div>
+                        <p class="font-bold text-sm text-sky-300">🔍 刪去法卷軸</p>
+                        <p class="text-xs text-slate-400">直接消除兩個錯誤選項</p>
+                    </div>
+                    <button onclick="buyItem('hint', 25)" class="rpg-btn px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">
+                        25 🪙
+                    </button>
+                </div>
+                <div class="flex items-center justify-between bg-slate-900/70 p-3.5 rounded-2xl border border-slate-700">
+                    <div>
+                        <p class="font-bold text-sm text-violet-300">💖 生命上限強化</p>
+                        <p class="text-xs text-slate-400">最大 HP +20 並立即補滿</p>
+                    </div>
+                    <button onclick="buyItem('maxhp', 60)" class="rpg-btn px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">
+                        60 🪙
+                    </button>
+                </div>
+            </div>
+            <button onclick="closeModal('shop-modal')" class="w-full mt-5 rpg-btn py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm">
+                返回戰鬥
+            </button>
+        </div>
+    </div>
+
+    <!-- Mistake Grimoire Modal -->
+    <div id="grimoire-modal" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-lg w-full p-6 border border-amber-400/30 max-h-[85vh] flex flex-col">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-xl font-black text-amber-300">📖 錯題魔導書</h3>
+                <button onclick="closeModal('grimoire-modal')" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">自動記錄你答錯的單字與聽力題，點擊喇叭可無限次反覆複習發音！</p>
+            <div id="grimoire-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                <!-- Mistakes injected here -->
+            </div>
+            <div class="mt-4 flex justify-between gap-2">
+                <button onclick="clearMistakes()" class="px-4 py-2 rounded-xl bg-rose-900/50 hover:bg-rose-800/70 text-rose-200 text-xs font-bold border border-rose-500/30">
+                    清空紀錄
+                </button>
+                <button onclick="closeModal('grimoire-modal')" class="rpg-btn px-5 py-2 rounded-xl bg-slate-700 text-white text-xs font-bold">
+                    關閉魔導書
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Custom Dungeon Generator Modal -->
+    <div id="ai-modal" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 border border-violet-500/40">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-xl font-black bg-gradient-to-r from-violet-300 to-fuchsia-300 bg-clip-text text-transparent">
+                    ✨ AI 專屬主題副本
+                </h3>
+                <button onclick="closeModal('ai-modal')" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+            </div>
+            <p class="text-xs text-slate-300 mb-4 leading-relaxed">
+                輸入任何你想練習的生活情境或考試主題，Gemini AI 將即時為你量身打造 5 題專屬關卡與怪物！
+            </p>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">想挑戰的韓國情境主題</label>
+                    <input id="ai-topic-input" type="text" placeholder="例如：在明洞逛街殺價、韓國咖啡廳點餐、追星簽售會..." 
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-violet-400">
+                </div>
+                <!-- Quick Topic Chips -->
+                <div class="flex flex-wrap gap-1.5">
+                    <button onclick="setTopic('明洞美妝購物與殺價')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">🛍️ 明洞購物</button>
+                    <button onclick="setTopic('首爾烤肉店點餐與結帳')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">🥩 烤肉點餐</button>
+                    <button onclick="setTopic('韓國追星與簽售會對話')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">🎤 追星簽售</button>
+                    <button onclick="setTopic('仁川機場通關與搭地鐵')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">✈️ 機場地鐵</button>
+                </div>
+
+                <!-- Optional API Key for External Deployment (Render / GitHub Pages) -->
+                <details class="bg-slate-900/60 rounded-xl p-3 border border-slate-800">
+                    <summary class="text-xs text-slate-400 cursor-pointer font-bold">進階設定：自訂 Gemini API Key（部署於 Render 選填）</summary>
+                    <input id="custom-api-key" type="password" placeholder="貼上你的免費 Gemini API Key（留空則使用環境預設或內建題庫）"
+                        class="w-full mt-2 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-violet-400">
+                </details>
+            </div>
+
+            <button onclick="generateAIDungeon()" id="btn-generate-ai" class="w-full mt-5 rpg-btn py-3 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-black text-sm flex items-center justify-center gap-2">
+                <span>🔮 召喚 AI 主題地下城</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Over / Victory Modal -->
+    <div id="gameover-modal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-sm w-full p-6 text-center border border-rose-500/40">
+            <div class="text-5xl mb-3">💀</div>
+            <h3 class="text-2xl font-black text-rose-400 mb-2">冒險者倒下了！</h3>
+            <p class="text-sm text-slate-300 mb-4">別氣餒，錯過的單字都已收錄進「錯題魔導書」，重整旗鼓再次挑戰吧！</p>
+            <div class="bg-slate-900/80 rounded-2xl p-4 mb-5 grid grid-cols-2 gap-3 text-sm">
+                <div>
+                    <p class="text-xs text-slate-400">最高到達層數</p>
+                    <p id="final-floor" class="font-pixel text-emerald-400 mt-1">1</p>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-400">最高連擊數</p>
+                    <p id="final-combo" class="font-pixel text-amber-400 mt-1">0</p>
+                </div>
+            </div>
+            <button onclick="restartGame()" class="w-full rpg-btn py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-black text-sm">
+                🔄 重新展開冒險
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. RICH BUILT-IN KOREAN QUESTION BANK (4 THEMED STAGES)
+           Works 100% offline/free forever (No credit exhaustion!)
+        ========================================================= */
+        const BUILTIN_QUESTIONS = {
+            travel: [
+                { type: 'vocab', prompt: '얼마예요?', romanization: 'eol-ma-ye-yo?', audioText: '이거 얼마예요?', options: ['請問多少錢？', '請問在哪裡？', '這個很好吃！', '請給我一杯水'], correctIndex: 0, explanation: '얼마예요? 是韓國逛街買東西必備的「多少錢？」，前面加上 이거 (這個) 更自然！' },
+                { type: 'listening', prompt: '🎧 點擊上方喇叭聆聽韓語，選出正確的意思', romanization: 'hwa-jang-sil-i eo-di-ye-yo?', audioText: '화장실이 어디예요?', options: ['請問洗手間在哪裡？', '請問地鐵站在哪裡？', '請問可以刷卡嗎？', '請問有中文菜單嗎？'], correctIndex: 0, explanation: '화장실 (洗手間) + 이 어디예요? (在哪裡？)，自由行必背神句！' },
+                { type: 'vocab', prompt: '맛있어요', romanization: 'ma-si-sseo-yo', audioText: '정말 맛있어요', options: ['很好吃', '太辣了', '太貴了', '好可愛'], correctIndex: 0, explanation: '맛있어요 意為「很好吃」，加上 정말 (真的) 就是「真的很好吃！」。' },
+                { type: 'listening', prompt: '🎧 聆聽餐廳常用語，選出正確意思', romanization: 'mul jom ju-se-yo', audioText: '물 좀 주세요', options: ['請給我一點水', '請幫我結帳', '請給我菜單', '不用放辣'], correctIndex: 0, explanation: '물 (水) + 좀 (一點) + 주세요 (請給我)，韓國餐廳點東西萬用句型「OO 주세요」。' },
+                { type: 'context', prompt: '카드 _______? （請問可以刷卡嗎？）', romanization: 'ka-deu dwae-yo?', audioText: '카드 돼요?', options: ['돼요 (可以嗎)', '가요 (去嗎)', '봐요 (看嗎)', '자요 (睡嗎)'], correctIndex: 0, explanation: '카드 (卡) + 돼요? (可以嗎？) = 可以刷卡嗎？韓國幾乎所有店家都能刷卡！' },
+                { type: 'vocab', prompt: '포장해 주세요', romanization: 'po-jang-hae ju-se-yo', audioText: '포장해 주세요', options: ['請幫我打包外帶', '我要在這裡內用', '請問可以退稅嗎', '請問有打折嗎'], correctIndex: 0, explanation: '포장 (包裝／外帶) + 해 주세요 (請幫我做) = 請幫我外帶。' },
+                { type: 'listening', prompt: '🎧 聆聽逛街實用句，選出正確意思', romanization: 'kkaa-kka ju-se-yo', audioText: '조금만 깎아 주세요', options: ['請算便宜一點點', '請幫我包起來', '請問有大一號嗎', '我先看看就好'], correctIndex: 0, explanation: '깎아 주세요 (請算便宜一點)，在傳統市場或地下街逛街超好用！' },
+                { type: 'vocab', prompt: '계산해 주세요', romanization: 'gye-san-hae ju-se-yo', audioText: '계산해 주세요', options: ['請幫我結帳', '請幫我點餐', '請幫我加湯', '請幫我拍照'], correctIndex: 0, explanation: '계산 (計算／結帳) + 해 주세요 = 麻煩結帳！' }
+            ],
+            hangul: [
+                { type: 'vocab', prompt: '母音「ㅏ」的正確發音是？', romanization: 'a', audioText: '아', options: ['a（啊）', 'eo（喔）', 'o（歐）', 'u（屋）'], correctIndex: 0, explanation: '「ㅏ」是韓文第一個基本母音，發音像中文的「啊 (a)」，例如 아빠 (爸爸)。' },
+                { type: 'listening', prompt: '🎧 聽聽看這個韓文字的發音，選出正確字形', romanization: 'na-mu', audioText: '나무', options: ['나무（樹木）', '가방（包包）', '바다（大海）', '모자（帽子）'], correctIndex: 0, explanation: 'ㄴ(n)+ㅏ(a)=나，ㅁ(m)+ㅜ(u)=무，合起來就是 나무 (namu，樹木)。' },
+                { type: 'vocab', prompt: '「바다」的讀音與意思是？', romanization: 'ba-da', audioText: '바다', options: ['ba-da（大海）', 'na-ra（國家）', 'sa-gwa（蘋果）', 'ga-su（歌手）'], correctIndex: 0, explanation: 'ㅂ(b)+ㅏ(a)=바，ㄷ(d)+ㅏ(a)=다，바다 就是「大海」。' },
+                { type: 'listening', prompt: '🎧 聆聽單字發音，選出正確的韓文拼字', romanization: 'u-yu', audioText: '우유', options: ['우유（牛奶）', '여우（狐狸）', '오이（小黃瓜）', '아이（小孩）'], correctIndex: 0, explanation: 'ㅇ 在字首不發音，所以 우(u) + 유(yu) = 우유 (牛奶)。' },
+                { type: 'vocab', prompt: '子音「ㅁ」發音最接近哪個音？', romanization: 'm', audioText: '마', options: ['m（ㄇ，像嘴唇閉起）', 'n（ㄋ）', 's（ㄙ）', 'g/k（ㄍ）'], correctIndex: 0, explanation: '記憶秘訣：「ㅁ」長得就像一張方方的嘴巴 (Mouth)，所以發 m 的音！' },
+                { type: 'context', prompt: '「커피」是哪個英文外來語的音譯？', romanization: 'keo-pi', audioText: '커피', options: ['Coffee（咖啡）', 'Copy（影印）', 'Cookie（餅乾）', 'Camera（相機）'], correctIndex: 0, explanation: 'ㅋ(k)+ㅓ(eo)=커，ㅍ(p)+ㅣ(i)=피，合起來就是 커피 (Coffee)！學會四十音就能看懂超多外來語。' },
+                { type: 'listening', prompt: '🎧 聽聽看這個數字的韓語發音', romanization: 'ha-na', audioText: '하나', options: ['하나（1，固有數詞）', '둘（2）', '셋（3）', '넷（4）'], correctIndex: 0, explanation: '點餐數個數常會用到固有數詞：하나(1)、둘(2)、셋(3)！' }
+            ],
+            drama: [
+                { type: 'listening', prompt: '🎧 韓劇超常出現！聽聽看這句是什麼意思？', romanization: 'gwaen-cha-na-yo?', audioText: '괜찮아요?', options: ['你還好嗎？／沒關係嗎？', '你吃飯了嗎？', '你要去哪裡？', '真的假的？'], correctIndex: 0, explanation: '괜찮아요 (沒關係／還好嗎)，無論安慰別人或拒絕推銷都超實用！' },
+                { type: 'vocab', prompt: '진짜요?', romanization: 'jin-jja-yo?', audioText: '진짜요?', options: ['真的嗎？', '為什麼？', '太好了！', '拜託你！'], correctIndex: 0, explanation: '진짜 (真的) 加上 요 變成敬語「진짜요?」，韓劇驚訝必備台詞！' },
+                { type: 'listening', prompt: '🎧 聆聽韓劇常見台詞，選出正確意思', romanization: 'bo-go si-peo-yo', audioText: '보고 싶어요', options: ['我想你', '我愛你', '對不起', '別走'], correctIndex: 0, explanation: '보다 (看) + 고 싶어요 (想要) = 想要見你 →「我想你」。' },
+                { type: 'vocab', prompt: '화이팅!', romanization: 'hwa-i-ting!', audioText: '오늘도 화이팅!', options: ['加油！', '恭喜！', '乾杯！', '晚安！'], correctIndex: 0, explanation: '源自英文 Fighting，韓國人幫朋友打氣最常說「화이팅!」。' },
+                { type: 'context', prompt: '_______, 늦어서 죄송합니다!（對不起，我遲到了！）', romanization: 'joe-song-ham-ni-da', audioText: '죄송합니다, 늦어서 죄송합니다', options: ['죄송합니다 (非常抱歉)', '축하합니다 (恭喜您)', '감사합니다 (謝謝您)', '환영합니다 (歡迎光臨)'], correctIndex: 0, explanation: '죄송합니다 是非常正式且禮貌的「對不起」，職場與對長輩必用。' },
+                { type: 'vocab', prompt: '배고파요', romanization: 'bae-go-pa-yo', audioText: '너무 배고파요', options: ['我肚子餓了', '我好想睡覺', '我吃飽了', '天氣好冷'], correctIndex: 0, explanation: '배 (肚子) + 고파요 (餓) = 肚子餓了！加上 너무 就是「超餓的」。' },
+                { type: 'listening', prompt: '🎧 聆聽搭地鐵或等人必用句', romanization: 'jam-si-man-yo', audioText: '잠시만요', options: ['請稍等一下／借過一下', '我不知道', '太棒了', '辛苦了'], correctIndex: 0, explanation: '잠시만요 (jamsimanyo) 在韓國街頭與地鐵出場率極高，借過或請店員等一下都能說！' }
+            ],
+            kpop: [
+                { type: 'vocab', prompt: '대박!', romanization: 'dae-bak!', audioText: '와, 진짜 대박이다!', options: ['超讚！／大發！／太扯了！', '完蛋了！', '好無聊！', '快一點！'], correctIndex: 0, explanation: '대박 (大發) 是韓國國民流行語，看到偶像回歸舞台超炸就可以喊 대박！' },
+                { type: 'listening', prompt: '🎧 追星族必懂！聽聽看這句應援詞的意思', romanization: 'sa-rang-hae-yo', audioText: '정말 사랑해요!', options: ['我真的愛你！', '請簽名在這裡！', '下次再見！', '生日快樂！'], correctIndex: 0, explanation: '사랑해요 (我愛你)，演唱會對偶像大喊的基本款！' },
+                { type: 'vocab', prompt: '최애', romanization: 'choe-ae', audioText: '나의 최애', options: ['本命（最喜歡的成員）', '出道曲', '周邊商品', '見面會'], correctIndex: 0, explanation: '최고로 애정하는（最喜愛的）的縮寫，就是追星族說的「本命」！' },
+                { type: 'vocab', prompt: '컴백', romanization: 'keom-baek', audioText: '드디어 컴백해요', options: ['回歸（發行新專輯）', '安可曲', '應援棒', '世界巡演'], correctIndex: 0, explanation: 'Comeback 的韓文音譯，K-POP 團體推出新歌宣傳期就叫 컴백！' },
+                { type: 'listening', prompt: '🎧 聆聽韓國年輕人常說的「超好笑」縮語', romanization: 'kkul-jaem', audioText: '이 영상 완전 꿀잼이에요', options: ['꿀잼（像蜂蜜一樣超有趣）', '노잼（超無聊）', '존맛（超好吃）', '심쿵（心動爆擊）'], correctIndex: 0, explanation: '꿀 (蜂蜜) + 잼 (재미，有趣) = 꿀잼，形容影片或綜藝節目超級好看！' },
+                { type: 'vocab', prompt: '심쿵', romanization: 'sim-kung', audioText: '완전 심쿵했어요', options: ['心臟爆擊／超心動', '超生氣', '超害羞', '好感動'], correctIndex: 0, explanation: '심장 (心臟) + 쿵 (撲通一聲)，看到偶像放電瞬間就用 심쿵！' },
+                { type: 'context', prompt: '콘서트 _______을 흔들어요!（在演唱會揮舞應援棒！）', romanization: 'eung-won-bong', audioText: '응원봉', options: ['응원봉 (應援棒)', '포토카드 (小卡)', '티켓 (門票)', '앨범 (專輯)'], correctIndex: 0, explanation: '응원 (應援) + 봉 (棒) = 應援棒（手燈），追星看演唱會必備神器！' }
+            ]
+        };
+
+        /* =========================================================
+           2. KOREAN-THEMED MONSTER SVG TEMPLATES & DEFINITIONS
+        ========================================================= */
+        const MONSTERS = [
+            {
+                name: '辣炒年糕史萊姆', trait: '軟Q又帶點辣度的入門怪', atk: 12, hpBase: 50, color: '#fb7185',
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_10px_15px_rgba(251,113,133,0.45)]">
+                        <path d="M20 88 C20 45, 40 30, 60 30 C80 30, 100 45, 100 88 C100 102, 20 102, 20 88 Z" fill="#ef4444" stroke="#fecaca" stroke-width="3"/>
+                        <ellipse cx="42" cy="52" rx="7" ry="4" fill="#fee2e2" opacity="0.7" transform="rotate(-20 42 52)"/>
+                        <circle cx="46" cy="68" r="5" fill="#450a0a"/><circle cx="74" cy="68" r="5" fill="#450a0a"/>
+                        <circle cx="48" cy="66" r="1.8" fill="#fff"/><circle cx="76" cy="66" r="1.8" fill="#fff"/>
+                        <path d="M53 78 Q60 85 67 78" fill="none" stroke="#450a0a" stroke-width="3" stroke-linecap="round"/>
+                      </svg>`
+            },
+            {
+                name: '四十音幽靈', trait: '喜歡把母音和子音藏起來', atk: 16, hpBase: 70, color: '#a78bfa',
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_10px_15px_rgba(167,139,250,0.45)]">
+                        <path d="M30 98 L30 50 C30 22, 90 22, 90 50 L90 98 L75 88 L60 98 L45 88 Z" fill="#7c3aed" stroke="#ddd6fe" stroke-width="3"/>
+                        <circle cx="48" cy="54" r="6" fill="#fef08a"/><circle cx="72" cy="54" r="6" fill="#fef08a"/>
+                        <circle cx="48" cy="54" r="2.5" fill="#0f172a"/><circle cx="72" cy="54" r="2.5" fill="#0f172a"/>
+                        <ellipse cx="60" cy="70" rx="8" ry="5" fill="#2e1065"/>
+                      </svg>`
+            },
+            {
+                name: '弘大地鐵魔像', trait: '考驗你的韓語聽力與反應', atk: 18, hpBase: 85, color: '#38bdf8',
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_10px_15px_rgba(56,189,248,0.45)]">
+                        <rect x="28" y="30" width="64" height="68" rx="14" fill="#0284c7" stroke="#bae6fd" stroke-width="3"/>
+                        <rect x="40" y="45" width="40" height="16" rx="6" fill="#0f172a"/>
+                        <circle cx="50" cy="53" r="4" fill="#38bdf8"/><circle cx="70" cy="53" r="4" fill="#38bdf8"/>
+                        <path d="M44 76 L76 76" stroke="#bae6fd" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M22 50 L28 50 L28 72 L22 72 Z" fill="#38bdf8"/><path d="M92 50 L98 50 L98 72 L92 72 Z" fill="#38bdf8"/>
+                      </svg>`
+            },
+            {
+                name: '🔥 景福宮炎龍 BOSS', trait: '樓層守門員・答錯傷害加倍', atk: 24, hpBase: 120, color: '#fb7185', isBoss: true,
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_10px_18px_rgba(244,63,94,0.55)]">
+                        <path d="M15 65 L35 35 L42 65 Z" fill="#9f1239" stroke="#fda4af" stroke-width="2"/>
+                        <path d="M105 65 L85 35 L78 65 Z" fill="#9f1239" stroke="#fda4af" stroke-width="2"/>
+                        <path d="M35 32 L45 14 L55 32 Z" fill="#fbbf24"/><path d="M85 32 L75 14 L65 32 Z" fill="#fbbf24"/>
+                        <rect x="34" y="30" width="52" height="64" rx="18" fill="#e11d48" stroke="#fecdd3" stroke-width="3"/>
+                        <polygon points="44,50 56,55 44,60" fill="#fef08a"/><polygon points="76,50 64,55 76,60" fill="#fef08a"/>
+                        <path d="M46 76 L53 70 L60 76 L67 70 L74 76" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+                      </svg>`
+            }
+        ];
+
+        /* =========================================================
+           3. GAME STATE & AUDIO ENGINE (Tone.js + Web Speech API)
+        ========================================================= */
+        let state = {
+            category: 'travel',
+            showRomanization: true,
+            floor: 1,
+            topicName: '🍜 旅遊美食地城',
+            customQuestions: null, // Holds AI-generated Korean questions when active
+            player: {
+                hp: 100, maxHp: 100,
+                level: 1, exp: 0, maxExp: 60,
+                gold: 50, combo: 0, maxCombo: 0,
+                mana: 0, maxMana: 100,
+                potions: 2, hints: 2,
+                ultimateActive: false
+            },
+            monster: null,
+            currentQuestion: null,
+            answered: false,
+            soundEnabled: true,
+            speechRate: 1.0,
+            mistakes: JSON.parse(localStorage.getItem('seoulquest_mistakes') || '[]')
+        };
+
+        let synth = null;
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -8;
+            }
+            if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                Tone.start();
+            }
+        }
+
+        function playSFX(type) {
+            if (!state.soundEnabled) return;
+            try {
+                initAudio();
+                if (!synth) return;
+                const now = Tone.now();
+                if (type === 'attack') {
+                    synth.triggerAttackRelease(['C5', 'E5'], '16n', now);
+                    synth.triggerAttackRelease('G5', '8n', now + 0.08);
+                } else if (type === 'crit') {
+                    synth.triggerAttackRelease(['C5', 'G5', 'C6'], '8n', now);
+                    synth.triggerAttackRelease(['E6'], '4n', now + 0.1);
+                } else if (type === 'hurt') {
+                    synth.triggerAttackRelease(['A2', 'Eb2'], '8n', now);
+                } else if (type === 'heal') {
+                    synth.triggerAttackRelease('E5', '16n', now);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.09);
+                    synth.triggerAttackRelease('C6', '8n', now + 0.18);
+                } else if (type === 'victory') {
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.1);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.2);
+                    synth.triggerAttackRelease('C6', '4n', now + 0.3);
+                } else if (type === 'click') {
+                    synth.triggerAttackRelease('A5', '32n', now);
+                }
+            } catch (e) {
+                console.warn('Audio playback skipped:', e);
+            }
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            document.getElementById('sound-btn').textContent = state.soundEnabled ? '🔊' : '🔇';
+            showToast(state.soundEnabled ? '音效已開啟' : '音效已靜音');
+        }
+
+        /* Web Speech API - Free, Unlimited Native Korean Pronunciation */
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) {
+                showToast('您的瀏覽器不支援語音合成');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'ko-KR';
+            utter.rate = state.speechRate;
+
+            const wave = document.getElementById('audio-wave');
+            utter.onstart = () => wave && wave.classList.add('wave-active');
+            utter.onend = () => wave && wave.classList.remove('wave-active');
+            utter.onerror = () => wave && wave.classList.remove('wave-active');
+
+            window.speechSynthesis.speak(utter);
+        }
+
+        function playCurrentAudio() {
+            if (state.currentQuestion && state.currentQuestion.audioText) {
+                speakText(state.currentQuestion.audioText);
+            }
+        }
+
+        function toggleSpeechRate() {
+            state.speechRate = state.speechRate === 1.0 ? 0.75 : 1.0;
+            document.getElementById('btn-rate').textContent = state.speechRate === 1.0 ? '1.0x' : '0.75x 慢速';
+            showToast(`韓語語速已切換為 ${state.speechRate}x`);
+        }
+
+        function toggleRomanization() {
+            state.showRomanization = !state.showRomanization;
+            const btn = document.getElementById('btn-roman');
+            btn.textContent = state.showRomanization ? '🔤 拼音：開' : '🔤 拼音：關';
+            renderRomanization();
+            showToast(state.showRomanization ? '已開啟羅馬拼音提示' : '已隱藏羅馬拼音（進階挑戰模式！）');
+        }
+
+        function renderRomanization() {
+            const el = document.getElementById('q-roman-text');
+            const q = state.currentQuestion;
+            if (!q || !q.romanization || !state.showRomanization || (q.type === 'listening' && !state.answered)) {
+                el.textContent = '';
+            } else {
+                el.textContent = `[ ${q.romanization} ]`;
+            }
+        }
+
+        /* =========================================================
+           4. CORE RPG MECHANICS
+        ========================================================= */
+        function spawnMonster() {
+            const isBossFloor = state.floor % 3 === 0;
+            const template = isBossFloor
+                ? MONSTERS[3]
+                : MONSTERS[(state.floor - 1) % 3];
+            
+            const scale = 1 + (state.floor - 1) * 0.18;
+            const maxHp = Math.round(template.hpBase * scale);
+            state.monster = {
+                ...template,
+                hp: maxHp,
+                maxHp: maxHp,
+                atk: Math.round(template.atk * (1 + (state.floor - 1) * 0.1))
+            };
+            renderMonster();
+        }
+
+        function loadNextQuestion() {
+            state.answered = false;
+            document.getElementById('feedback-box').classList.add('hidden');
+
+            const pool = (state.customQuestions && state.customQuestions.length > 0)
+                ? state.customQuestions
+                : BUILTIN_QUESTIONS[state.category];
+
+            const raw = pool[Math.floor(Math.random() * pool.length)];
+
+            // Shuffle options while tracking correct index
+            const indexedOptions = raw.options.map((text, idx) => ({
+                text,
+                isCorrect: idx === raw.correctIndex
+            }));
+            for (let i = indexedOptions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [indexedOptions[i], indexedOptions[j]] = [indexedOptions[j], indexedOptions[i]];
+            }
+
+            state.currentQuestion = {
+                ...raw,
+                shuffledOptions: indexedOptions,
+                correctIndex: indexedOptions.findIndex(o => o.isCorrect)
+            };
+
+            renderQuestion();
+
+            // Auto-play audio for listening questions
+            if (raw.type === 'listening') {
+                setTimeout(() => playCurrentAudio(), 300);
+            }
+        }
+
+        function handleAnswer(selectedIndex) {
+            if (state.answered) return;
+            state.answered = true;
+            initAudio();
+
+            const q = state.currentQuestion;
+            const isCorrect = selectedIndex === q.correctIndex;
+            const buttons = document.querySelectorAll('.option-btn');
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === q.correctIndex) {
+                    btn.classList.remove('bg-slate-800/90', 'border-slate-600/80');
+                    btn.classList.add('bg-emerald-600/90', 'border-emerald-300', 'text-white');
+                } else if (idx === selectedIndex && !isCorrect) {
+                    btn.classList.remove('bg-slate-800/90', 'border-slate-600/80');
+                    btn.classList.add('bg-rose-600/90', 'border-rose-300', 'text-white');
+                }
+            });
+
+            const feedbackBox = document.getElementById('feedback-box');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackDesc = document.getElementById('feedback-desc');
+
+            if (isCorrect) {
+                state.player.combo++;
+                if (state.player.combo > state.player.maxCombo) {
+                    state.player.maxCombo = state.player.combo;
+                }
+
+                // Calculate RPG Damage
+                let baseDmg = 24 + (state.player.level - 1) * 6;
+                let comboBonus = Math.min(state.player.combo * 4, 24);
+                let totalDmg = baseDmg + comboBonus;
+                let isCrit = false;
+
+                if (state.player.ultimateActive) {
+                    totalDmg *= 2;
+                    isCrit = true;
+                    state.player.ultimateActive = false;
+                    state.player.mana = 0;
+                } else {
+                    state.player.mana = Math.min(state.player.maxMana, state.player.mana + 34);
+                }
+
+                state.monster.hp = Math.max(0, state.monster.hp - totalDmg);
+
+                // Visual & Audio Effects
+                playSFX(isCrit ? 'crit' : 'attack');
+                triggerHeroAttack();
+                triggerMonsterHit(totalDmg, isCrit);
+
+                feedbackBox.className = 'mt-4 p-4 rounded-2xl border bg-emerald-950/60 border-emerald-500/50';
+                feedbackTitle.className = 'font-black text-base mb-1 text-emerald-300';
+                feedbackTitle.textContent = isCrit
+                    ? `⚡ 語魂斬擊爆發！造成 ${totalDmg} 點暴擊傷害！`
+                    : `⚔️ 答對了！造成 ${totalDmg} 點傷害！（${state.player.combo} 連擊）`;
+                feedbackDesc.textContent = q.explanation;
+
+                // Check Monster Defeat
+                if (state.monster.hp <= 0) {
+                    setTimeout(() => handleMonsterDefeat(), 450);
+                }
+            } else {
+                state.player.combo = 0;
+                const dmg = state.monster.atk;
+                state.player.hp = Math.max(0, state.player.hp - dmg);
+
+                playSFX('hurt');
+                triggerHeroHit(dmg);
+                recordMistake(q);
+
+                feedbackBox.className = 'mt-4 p-4 rounded-2xl border bg-rose-950/60 border-rose-500/50';
+                feedbackTitle.className = 'font-black text-base mb-1 text-rose-300';
+                feedbackTitle.textContent = `💥 答錯了！受到 ${dmg} 點反擊傷害！（已收入錯題魔導書）`;
+                feedbackDesc.textContent = `正解：${q.shuffledOptions[q.correctIndex].text}。${q.explanation}`;
+
+                if (state.player.hp <= 0) {
+                    setTimeout(() => showGameOver(), 600);
+                }
+            }
+
+            feedbackBox.classList.remove('hidden');
+            renderRomanization(); // Reveal romanization after answering listening questions too
+            updateHUD();
+        }
+
+        function handleMonsterDefeat() {
+            playSFX('victory');
+            const goldReward = state.monster.isBoss ? 55 : 22 + state.floor * 3;
+            const expReward = state.monster.isBoss ? 50 : 25;
+
+            state.player.gold += goldReward;
+            state.player.exp += expReward;
+
+            let levelUpMsg = '';
+            if (state.player.exp >= state.player.maxExp) {
+                state.player.level++;
+                state.player.exp -= state.player.maxExp;
+                state.player.maxExp = Math.round(state.player.maxExp * 1.35);
+                state.player.maxHp += 15;
+                state.player.hp = state.player.maxHp;
+                levelUpMsg = ` 🎉 升級至 LV.${state.player.level}！生命全滿！`;
+            }
+
+            showToast(`🏆 擊敗 ${state.monster.name}！獲得 ${goldReward} 金幣！${levelUpMsg}`);
+            document.getElementById('btn-next-turn').textContent = `前往第 ${state.floor + 1} 層 ➔`;
+            updateHUD();
+        }
+
+        function nextTurn() {
+            playSFX('click');
+            if (state.monster.hp <= 0) {
+                state.floor++;
+                spawnMonster();
+                document.getElementById('btn-next-turn').textContent = '繼續戰鬥 ➔';
+            }
+            loadNextQuestion();
+            updateHUD();
+        }
+
+        /* =========================================================
+           5. SKILLS, ITEMS & SHOP
+        ========================================================= */
+        function useUltimate() {
+            if (state.player.mana < 100 || state.answered) return;
+            playSFX('crit');
+            state.player.ultimateActive = true;
+            showToast('⚡ 語魂斬擊已蓄力！下一題答對將造成雙倍暴擊傷害！');
+            updateHUD();
+        }
+
+        function useHint() {
+            if (state.player.hints <= 0 || state.answered) return;
+            const buttons = Array.from(document.querySelectorAll('.option-btn'));
+            const wrongButtons = buttons.filter((btn, idx) => idx !== state.currentQuestion.correctIndex && !btn.disabled);
+            if (wrongButtons.length < 2) {
+                showToast('這題已經使用過刪去法囉！');
+                return;
+            }
+            state.player.hints--;
+            playSFX('click');
+            wrongButtons.slice(0, 2).forEach(btn => {
+                btn.disabled = true;
+                btn.classList.add('opacity-25', 'line-through');
+            });
+            showToast('🔍 已消除兩個錯誤選項！');
+            updateHUD();
+        }
+
+        function usePotion() {
+            if (state.player.potions <= 0) return;
+            if (state.player.hp >= state.player.maxHp) {
+                showToast('生命值已經是滿的囉！');
+                return;
+            }
+            state.player.potions--;
+            state.player.hp = Math.min(state.player.maxHp, state.player.hp + 35);
+            playSFX('heal');
+            spawnFloatingText('+35 HP', 'left', '#34d399');
+            updateHUD();
+        }
+
+        function openShop() {
+            document.getElementById('shop-gold').textContent = state.player.gold;
+            openModal('shop-modal');
+        }
+
+        function buyItem(item, cost) {
+            if (state.player.gold < cost) {
+                showToast('金幣不足！多擊敗幾隻怪物再來吧！');
+                return;
+            }
+            state.player.gold -= cost;
+            playSFX('heal');
+            if (item === 'potion') {
+                state.player.potions++;
+                showToast('購買成功：🧪 回復藥水 +1');
+            } else if (item === 'hint') {
+                state.player.hints++;
+                showToast('購買成功：🔍 刪去法卷軸 +1');
+            } else if (item === 'maxhp') {
+                state.player.maxHp += 20;
+                state.player.hp = state.player.maxHp;
+                showToast('生命上限 +20 並已完全回復！');
+            }
+            document.getElementById('shop-gold').textContent = state.player.gold;
+            updateHUD();
+        }
+
+        /* =========================================================
+           6. MISTAKE GRIMOIRE (localStorage Persistence)
+        ========================================================= */
+        function recordMistake(q) {
+            const exists = state.mistakes.some(m => m.audioText === q.audioText);
+            if (!exists) {
+                state.mistakes.unshift({
+                    category: state.topicName,
+                    prompt: q.type === 'listening' ? q.audioText : q.prompt,
+                    romanization: q.romanization || '',
+                    audioText: q.audioText,
+                    answer: q.shuffledOptions[q.correctIndex].text,
+                    explanation: q.explanation
+                });
+                if (state.mistakes.length > 30) state.mistakes.pop();
+                localStorage.setItem('seoulquest_mistakes', JSON.stringify(state.mistakes));
+            }
+        }
+
+        function openGrimoire() {
+            const list = document.getElementById('grimoire-list');
+            if (state.mistakes.length === 0) {
+                list.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">目前沒有錯題紀錄，你的韓文實力太強了！✨</div>`;
+            } else {
+                list.innerHTML = state.mistakes.map((m) => `
+                    <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-700/80 flex items-start justify-between gap-3">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2 mb-1">
+                                <span class="text-[10px] font-black px-2 py-0.5 rounded bg-violet-500/20 text-violet-300">${m.category || '韓文'}</span>
+                                <span class="font-bold text-white text-sm">${m.prompt}</span>
+                                ${m.romanization ? `<span class="text-xs text-amber-300/80">[${m.romanization}]</span>` : ''}
+                            </div>
+                            <p class="text-xs font-bold text-emerald-400 mb-1">正解：${m.answer}</p>
+                            <p class="text-xs text-slate-400">${m.explanation}</p>
+                        </div>
+                        <button onclick="speakText('${m.audioText.replace(/'/g, "\\'")}')" class="shrink-0 p-2 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 text-white text-xs" title="韓語發音">
+                            🔊
+                        </button>
+                    </div>
+                `).join('');
+            }
+            openModal('grimoire-modal');
+        }
+
+        function clearMistakes() {
+            state.mistakes = [];
+            localStorage.removeItem('seoulquest_mistakes');
+            openGrimoire();
+            updateHUD();
+            showToast('錯題魔導書已清空');
+        }
+
+        /* =========================================================
+           7. GEN-AI CUSTOM KOREAN DUNGEON GENERATOR (Gemini API)
+        ========================================================= */
+        function setTopic(topic) {
+            document.getElementById('ai-topic-input').value = topic;
+        }
+
+        async function generateAIDungeon() {
+            const topic = document.getElementById('ai-topic-input').value.trim();
+            if (!topic) {
+                showToast('請先輸入你想挑戰的韓國情境主題！');
+                return;
+            }
+
+            const btn = document.getElementById('btn-generate-ai');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-spin">⏳</span> <span>AI 正在構築韓文主題地下城...</span>`;
+
+            const customKey = document.getElementById('custom-api-key').value.trim();
+            const apiKey = customKey || ""; // Blank works automatically in Canvas runtime
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const promptText = `你是一位頂尖的韓文遊戲關卡設計師。請針對主題「${topic}」，設計 5 題實用的「韓文 (Korean)」學習選擇題。
+請包含詞彙題 (vocab)、聽力題 (listening) 與情境填空題 (context)。
+所有中文解釋請使用繁體中文，audioText 必須是純正的韓文單字或短句（不含中文或英文），romanization 為該韓文的羅馬拼音（例如 an-nyeong-ha-se-yo）。`;
+
+            const payload = {
+                contents: [{ parts: [{ text: promptText }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                type: { type: "STRING", description: "One of: vocab, listening, context" },
+                                prompt: { type: "STRING", description: "Question text shown to user" },
+                                romanization: { type: "STRING", description: "Korean romanization pronunciation guide" },
+                                audioText: { type: "STRING", description: "Pure Korean Hangul text to be spoken aloud" },
+                                options: { type: "ARRAY", items: { type: "STRING" }, description: "Exactly 4 choices" },
+                                correctIndex: { type: "INTEGER", description: "Index 0-3 of correct choice" },
+                                explanation: { type: "STRING", description: "Short Traditional Chinese explanation" }
+                            },
+                            required: ["type", "prompt", "romanization", "audioText", "options", "correctIndex", "explanation"]
+                        }
+                    }
+                }
+            };
+
+            try {
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error('API request failed');
+                const result = await response.json();
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                const parsed = JSON.parse(text);
+
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    state.customQuestions = parsed;
+                    state.topicName = `✨ AI：${topic}`;
+                    closeModal('ai-modal');
+                    loadNextQuestion();
+                    updateHUD();
+                    playSFX('victory');
+                    showToast(`🔮 成功召喚「${topic}」AI 韓文主題副本！`);
+                } else {
+                    throw new Error('Invalid JSON structure');
+                }
+            } catch (err) {
+                // Graceful fallback so deployed static site never breaks without a key
+                state.customQuestions = null;
+                closeModal('ai-modal');
+                showToast('⚠️ 未偵測到外部 API Key，已保留免費內建韓文題庫供繼續遊玩！');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+            }
+        }
+
+        async function fetchWithBackoff(url, options, retries = 2, delay = 1000) {
+            for (let i = 0; i <= retries; i++) {
+                try {
+                    const res = await fetch(url, options);
+                    if (res.status === 429 && i < retries) {
+                        await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+                        continue;
+                    }
+                    return res;
+                } catch (e) {
+                    if (i === retries) throw e;
+                    await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+                }
+            }
+        }
+
+        /* =========================================================
+           8. UI RENDERING & VISUAL EFFECTS
+        ========================================================= */
+        function renderMonster() {
+            const m = state.monster;
+            document.getElementById('monster-sprite').innerHTML = m.svg;
+            document.getElementById('monster-name').textContent = m.name;
+            document.getElementById('monster-trait').textContent = m.trait;
+            document.getElementById('monster-atk-text').textContent = `ATK ${m.atk}`;
+            updateHUD();
+        }
+
+        function renderQuestion() {
+            const q = state.currentQuestion;
+            const badge = document.getElementById('q-type-badge');
+            const sub = document.getElementById('q-subprompt');
+            const main = document.getElementById('q-main-text');
+
+            if (q.type === 'listening') {
+                badge.textContent = '🎧 聽覺魔法';
+                badge.className = 'text-xs font-black px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
+                sub.textContent = '點擊右上方「聆聽發音」可無限次重播！';
+                main.textContent = q.prompt;
+            } else if (q.type === 'context') {
+                badge.textContent = '📜 情境填空';
+                badge.className = 'text-xs font-black px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                sub.textContent = '依據上下文選出最適合的單字';
+                main.textContent = q.prompt;
+            } else {
+                badge.textContent = '⚔️ 詞彙斬擊';
+                badge.className = 'text-xs font-black px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                sub.textContent = '選出正確的中文意思以發動攻擊！';
+                main.textContent = q.prompt;
+            }
+
+            renderRomanization();
+
+            const grid = document.getElementById('options-grid');
+            const labels = ['A', 'B', 'C', 'D'];
+            grid.innerHTML = q.shuffledOptions.map((opt, idx) => `
+                <button onclick="handleAnswer(${idx})" class="option-btn rpg-btn w-full text-left p-3.5 sm:p-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 border border-slate-600/80 text-slate-100 font-bold text-sm sm:text-base flex items-center gap-3">
+                    <span class="w-7 h-7 shrink-0 rounded-lg bg-slate-900/90 text-emerald-400 font-pixel text-xs flex items-center justify-center border border-slate-700">
+                        ${labels[idx]}
+                    </span>
+                    <span class="leading-snug">${opt.text}</span>
+                </button>
+            `).join('');
+        }
+
+        function updateHUD() {
+            const p = state.player;
+            const m = state.monster;
+
+            document.getElementById('floor-badge').textContent = `FLOOR ${state.floor}`;
+            document.getElementById('dungeon-topic-tag').textContent = state.topicName;
+            document.getElementById('gold-display').textContent = p.gold;
+            document.getElementById('combo-display').textContent = p.combo;
+            document.getElementById('level-display').textContent = p.level;
+
+            document.getElementById('hero-hp-text').textContent = `${p.hp}/${p.maxHp}`;
+            document.getElementById('hero-hp-bar').style.width = `${(p.hp / p.maxHp) * 100}%`;
+
+            document.getElementById('mana-text').textContent = `${p.mana}/${p.maxMana}`;
+            document.getElementById('mana-bar').style.width = `${(p.mana / p.maxMana) * 100}%`;
+
+            if (m) {
+                document.getElementById('monster-hp-text').textContent = `${m.hp}/${m.maxHp}`;
+                document.getElementById('monster-hp-bar').style.width = `${(m.hp / m.maxHp) * 100}%`;
+            }
+
+            document.getElementById('potion-count').textContent = p.potions;
+            document.getElementById('hint-count').textContent = p.hints;
+            document.getElementById('mistake-badge').textContent = state.mistakes.length;
+
+            const ultBtn = document.getElementById('btn-ultimate');
+            const ultReady = p.mana >= 100 && !p.ultimateActive;
+            ultBtn.disabled = !ultReady;
+            ultBtn.classList.toggle('ultimate-ready', ultReady);
+            ultBtn.innerHTML = p.ultimateActive
+                ? `<span>🔥 必殺已就緒！</span>`
+                : `<span>⚡ 語魂斬擊 (雙倍傷害)</span>`;
+        }
+
+        function triggerHeroAttack() {
+            const el = document.getElementById('hero-sprite');
+            el.classList.remove('animate-attack');
+            void el.offsetWidth;
+            el.classList.add('animate-attack');
+        }
+
+        function triggerMonsterHit(dmg, isCrit) {
+            const el = document.getElementById('monster-sprite');
+            el.classList.remove('animate-shake');
+            void el.offsetWidth;
+            el.classList.add('animate-shake');
+            spawnFloatingText(isCrit ? `CRIT -${dmg}!` : `-${dmg}`, 'right', isCrit ? '#fbbf24' : '#fb7185');
+        }
+
+        function triggerHeroHit(dmg) {
+            const el = document.getElementById('hero-sprite');
+            el.classList.remove('animate-shake');
+            void el.offsetWidth;
+            el.classList.add('animate-shake');
+            spawnFloatingText(`-${dmg}`, 'left', '#f43f5e');
+        }
+
+        function spawnFloatingText(text, side, color) {
+            const layer = document.getElementById('fx-layer');
+            const div = document.createElement('div');
+            div.className = 'damage-text font-pixel text-base sm:text-xl absolute top-1/3';
+            div.style.left = side === 'left' ? '22%' : '68%';
+            div.style.color = color;
+            div.style.textShadow = '0 2px 6px rgba(0,0,0,0.85)';
+            div.textContent = text;
+            layer.appendChild(div);
+            setTimeout(() => div.remove(), 900);
+        }
+
+        function switchCategory(cat) {
+            state.category = cat;
+            state.customQuestions = null;
+
+            const labels = {
+                travel: '🍜 旅遊美食地城',
+                hangul: '🔤 韓文四十音地城',
+                drama: '🎬 韓劇日常地城',
+                kpop: '🎤 K-POP流行地城'
+            };
+            state.topicName = labels[cat] || '韓文地下城';
+
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                btn.className = 'cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
+            });
+            document.getElementById(`cat-${cat}`).className = 'cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-violet-600 text-white';
+
+            playSFX('click');
+            loadNextQuestion();
+            updateHUD();
+            showToast(`已切換關卡：${state.topicName}`);
+        }
+
+        function showGameOver() {
+            document.getElementById('final-floor').textContent = state.floor;
+            document.getElementById('final-combo').textContent = state.player.maxCombo;
+            openModal('gameover-modal');
+        }
+
+        function restartGame() {
+            state.floor = 1;
+            state.player = {
+                hp: 100, maxHp: 100, level: 1, exp: 0, maxExp: 60,
+                gold: 50, combo: 0, maxCombo: 0, mana: 0, maxMana: 100,
+                potions: 2, hints: 2, ultimateActive: false
+            };
+            closeModal('gameover-modal');
+            spawnMonster();
+            loadNextQuestion();
+            updateHUD();
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2600);
+        }
+
+        /* Initialize Game on Window Load */
+        window.onload = function() {
+            spawnMonster();
+            loadNextQuestion();
+            updateHUD();
+        };
+    </script>
+</body>
+</html>
